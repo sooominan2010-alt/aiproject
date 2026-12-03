@@ -1,21 +1,20 @@
 
 import streamlit as st
 import random
-import re
 from google import genai
 
-# -----------------------------
-# Page settings
-# -----------------------------
+# =====================================
+# 페이지 설정
+# =====================================
 st.set_page_config(
     page_title="소감문 다이어리",
     page_icon="🌷",
     layout="centered"
 )
 
-# -----------------------------
-# Pastel diary design
-# -----------------------------
+# =====================================
+# 디자인
+# =====================================
 st.markdown("""
 <style>
 .stApp {
@@ -34,21 +33,22 @@ st.markdown("""
 }
 
 h1, h2, h3 {
-    color: #70566f;
+    color: #805f7d;
 }
 
-p, label, span {
+p, label {
     color: #65566b;
 }
 
 div[data-testid="stForm"] {
-    background: rgba(255,255,255,0.75);
+    background: rgba(255,255,255,0.8);
     border: 1px solid #f0dce9;
     border-radius: 20px;
     padding: 22px;
 }
 
-div[data-testid="stButton"] button {
+div[data-testid="stButton"] button,
+div[data-testid="stFormSubmitButton"] button {
     background: #dca8c7;
     color: white;
     border: none;
@@ -57,7 +57,8 @@ div[data-testid="stButton"] button {
     padding: 0.7rem 1rem;
 }
 
-div[data-testid="stButton"] button:hover {
+div[data-testid="stButton"] button:hover,
+div[data-testid="stFormSubmitButton"] button:hover {
     background: #c58db2;
     color: white;
 }
@@ -69,26 +70,11 @@ div[data-testid="stDownloadButton"] button {
     border: none;
 }
 
-div[data-testid="stTextArea"] textarea {
-    background-color: #fffafd;
-    border-radius: 12px;
-}
-
-div[data-testid="stTextInput"] input {
-    background-color: #fffafd;
-    border-radius: 12px;
-}
-
+div[data-testid="stTextArea"] textarea,
+div[data-testid="stTextInput"] input,
 div[data-testid="stNumberInput"] input {
     background-color: #fffafd;
     border-radius: 12px;
-}
-
-.diary-title {
-    text-align: center;
-    color: #9d7195;
-    font-size: 36px;
-    font-weight: 800;
 }
 
 .diary-subtitle {
@@ -97,25 +83,12 @@ div[data-testid="stNumberInput"] input {
     font-size: 16px;
     margin-bottom: 25px;
 }
-
-.word-card {
-    background: rgba(255,255,255,0.8);
-    border: 1px solid #f0dce9;
-    border-radius: 15px;
-    padding: 14px;
-    margin-bottom: 10px;
-}
-
-.small-note {
-    color: #a18ba7;
-    font-size: 13px;
-}
 </style>
 """, unsafe_allow_html=True)
 
-# -----------------------------
-# Word list: 30 words
-# -----------------------------
+# =====================================
+# 단어 30개
+# =====================================
 WORD_DATA = {
     "뿌듯함": "보람을 느껴 마음이 가득 차는 느낌",
     "감동적": "크게 느껴 마음이 움직임",
@@ -151,26 +124,27 @@ WORD_DATA = {
     "밑거름": "어떤 일을 이루는 데 기초가 되는 바탕"
 }
 
-# -----------------------------
-# Header
-# -----------------------------
+# =====================================
+# 제목
+# =====================================
 st.markdown(
-    '<div class="diary-title">🌷 나의 소감문 다이어리</div>',
+    "<h1 style='text-align:center;color:#9d7195;'>"
+    "🌷 나의 소감문 다이어리</h1>",
     unsafe_allow_html=True
 )
 
 st.markdown(
-    '<div class="diary-subtitle">'
-    '오늘의 배움과 마음을 예쁜 글로 기록해 보세요.'
-    '</div>',
+    "<p class='diary-subtitle'>"
+    "오늘의 배움과 마음을 예쁜 글로 기록해 보세요."
+    "</p>",
     unsafe_allow_html=True
 )
 
 st.divider()
 
-# -----------------------------
-# Input form
-# -----------------------------
+# =====================================
+# 입력 화면
+# =====================================
 st.subheader("📝 소감문 정보")
 
 with st.form("diary_form"):
@@ -188,18 +162,18 @@ with st.form("diary_form"):
         step=50
     )
 
-    st.markdown("### 💐 소감문에 넣을 단어 선택")
+    st.markdown("### 💐 소감문에 넣을 단어")
 
     st.caption(
-        "아래 30개 단어 중 원하는 단어를 선택하세요. "
-        "최소 5개, 최대 20개가 소감문에 사용됩니다."
+        "30개 단어 중 원하는 단어를 선택하세요. "
+        "최소 5개, 최대 20개가 사용됩니다."
     )
 
     selected_words = st.multiselect(
         "단어 선택",
         options=list(WORD_DATA.keys()),
-        format_func=lambda word: f"{word} — {WORD_DATA[word]}",
-        placeholder="소감문에 넣고 싶은 단어를 선택하세요."
+        format_func=lambda word:
+            f"{word} — {WORD_DATA[word]}"
     )
 
     st.caption(
@@ -217,20 +191,22 @@ with st.form("diary_form"):
         use_container_width=True
     )
 
-# -----------------------------
-# Generate essay
-# -----------------------------
+# =====================================
+# Gemini 소감문 생성
+# =====================================
 if submit:
 
     if not education_name.strip():
         st.warning("교육명을 입력해주세요.")
 
     else:
-        # Automatically adjust selected words
+
+        # 선택 단어 자동 조정
         words = selected_words.copy()
 
-        # If fewer than 5 words, randomly add words
+        # 5개 미만이면 랜덤 추가
         if len(words) < 5:
+
             remaining_words = [
                 word for word in WORD_DATA.keys()
                 if word not in words
@@ -242,7 +218,7 @@ if submit:
                 random.sample(remaining_words, needed)
             )
 
-        # If more than 20 words, randomly reduce
+        # 20개 초과면 랜덤으로 20개 선택
         if len(words) > 20:
             words = random.sample(words, 20)
 
@@ -250,10 +226,10 @@ if submit:
             f"소감문에 사용할 단어: {len(words)}개"
         )
 
-        st.write("**사용할 단어:**")
+        st.write("**사용할 단어**")
         st.write(", ".join(words))
 
-        # Get API key from Streamlit Secrets
+        # API 키 가져오기
         try:
             api_key = st.secrets["gemini_api"]
 
@@ -265,33 +241,33 @@ if submit:
             )
             st.stop()
 
-        # Prompt
+        # Gemini 프롬프트
         prompt = f"""
-너는 고등학생의 교육 소감문을 작성하는 도우미야.
+너는 고등학생의 교육 소감문 작성을 도와주는 AI야.
 
 다음 조건에 맞춰 자연스러운 한국어 소감문을 작성해줘.
 
-[교육명]
+교육명:
 {education_name}
 
-[목표 글자 수]
+목표 글자 수:
 약 {target_length}자 (공백 포함)
 
-[반드시 포함할 단어]
+반드시 포함할 단어:
 {", ".join(words)}
 
-[사용자가 직접 작성한 소감]
-{personal_feeling if personal_feeling.strip() else "사용자가 별도로 입력한 소감은 없음"}
+사용자가 직접 입력한 소감:
+{personal_feeling if personal_feeling.strip() else "별도 입력 없음"}
 
 작성 조건:
 1. 교육명과 선택한 단어를 중심으로 작성한다.
 2. 선택한 단어를 모두 자연스럽게 포함한다.
 3. 단어의 뜻을 고려하여 문맥에 맞게 사용한다.
-4. 개인 소감이 입력되었다면 그 내용을 중심으로 반영한다.
-5. 개인 소감이 입력되지 않았다면 교육명과 단어를 바탕으로 작성한다.
-6. 고등학생이 직접 작성한 것처럼 자연스럽고 진솔하게 작성한다.
+4. 사용자의 소감이 있다면 그 내용을 중심으로 반영한다.
+5. 소감이 없다면 교육명과 단어를 바탕으로 작성한다.
+6. 고등학생이 직접 쓴 것처럼 자연스럽고 진솔하게 작성한다.
 7. 지나치게 어려운 표현이나 과장된 표현은 사용하지 않는다.
-8. 제목, 설명, 인사말 없이 소감문 본문만 출력한다.
+8. 제목이나 설명 없이 소감문 본문만 출력한다.
 9. 목표 글자 수에 최대한 가깝게 작성한다.
 10. 공백을 포함한 글자 수를 기준으로 한다.
 """
@@ -299,33 +275,42 @@ if submit:
         with st.spinner("🌸 소감문을 작성하고 있어요..."):
 
             try:
-                client = genai.Client(api_key=api_key)
+                # Google Gemini 공식 SDK
+                client = genai.Client(
+                    api_key=api_key
+                )
 
                 response = client.models.generate_content(
-                    model="gemini-3.8-flash",
+                    model="gemini-2.5-flash",
                     contents=prompt
                 )
 
                 essay = response.text.strip()
 
                 if not essay:
-                    st.error("소감문이 생성되지 않았습니다.")
+                    st.error(
+                        "소감문이 생성되지 않았습니다. "
+                        "다시 시도해주세요."
+                    )
                     st.stop()
 
                 st.session_state["generated_essay"] = essay
                 st.session_state["essay_words"] = words
                 st.session_state["essay_education"] = education_name
 
-            except Exception as e:
+            except Exception:
                 st.error(
-                    "소감문 작성 중 오류가 발생했습니다. "
-                    "API 키와 Gemini 모델 사용 가능 여부를 확인해주세요."
+                    "Gemini 소감문 작성 중 오류가 발생했습니다."
                 )
-                st.caption(str(e))
 
-# -----------------------------
-# Display result
-# -----------------------------
+                st.info(
+                    "API 키, Gemini 모델 사용 가능 여부, "
+                    "인터넷 연결을 확인해주세요."
+                )
+
+# =====================================
+# 결과 표시
+# =====================================
 if "generated_essay" in st.session_state:
 
     st.divider()
@@ -334,15 +319,15 @@ if "generated_essay" in st.session_state:
 
     essay = st.session_state["generated_essay"]
 
-    st.text_area(
-        "소감문",
+    edited_essay = st.text_area(
+        "소감문을 확인하고 자유롭게 수정하세요.",
         value=essay,
         height=350,
-        key="essay_result"
+        key="essay_edit"
     )
 
-    # Character count including spaces
-    character_count = len(essay)
+    # 공백 포함 글자 수
+    character_count = len(edited_essay)
 
     st.metric(
         "현재 글자 수 (공백 포함)",
@@ -350,8 +335,7 @@ if "generated_essay" in st.session_state:
     )
 
     st.caption(
-        "Gemini가 작성한 글자 수는 목표 글자 수와 "
-        "조금 차이가 날 수 있습니다."
+        "목표 글자 수와 실제 글자 수는 조금 차이가 날 수 있습니다."
     )
 
     st.markdown("### 🌼 사용한 단어")
@@ -360,24 +344,36 @@ if "generated_essay" in st.session_state:
         ", ".join(st.session_state["essay_words"])
     )
 
+    # 수정한 글 다운로드
     st.download_button(
         label="📥 소감문 TXT 파일 다운로드",
-        data=essay,
+        data=edited_essay,
         file_name="소감문.txt",
         mime="text/plain",
         use_container_width=True
     )
 
-    if st.button("🔄 새 소감문 작성", use_container_width=True):
-        del st.session_state["generated_essay"]
+    if st.button(
+        "🔄 새 소감문 작성",
+        use_container_width=True
+    ):
+
+        for key in [
+            "generated_essay",
+            "essay_words",
+            "essay_education",
+            "essay_edit"
+        ]:
+            if key in st.session_state:
+                del st.session_state[key]
+
         st.rerun()
 
 st.divider()
 
 st.markdown(
-    '<p class="small-note" style="text-align:center;">'
-    '오늘의 배움이 내일의 성장으로 🌱'
-    '</p>',
+    "<p style='text-align:center;color:#a18ba7;'>"
+    "오늘의 배움이 내일의 성장으로 🌱"
+    "</p>",
     unsafe_allow_html=True
 )
-
